@@ -1,0 +1,25 @@
+{
+  "run": "2b2dd237bb0f",
+  "message_id": "2ba397c56d5048e1ac0ddb19a9d7e374",
+  "first_ack": {
+    "id": "2ba397c56d5048e1ac0ddb19a9d7e374",
+    "run": "2b2dd237bb0f",
+    "device": 0,
+    "kind": "alert",
+    "alert": true,
+    "sequence": 10,
+    "received": 1796557082.7023368
+  },
+  "repeated_ack": {
+    "id": "2ba397c56d5048e1ac0ddb19a9d7e374",
+    "run": "2b2dd237bb0f",
+    "device": 0,
+    "kind": "alert",
+    "alert": true,
+    "sequence": 10,
+    "received": 1796557082.7023368
+  },
+  "receipt_rows": 1,
+  "duplicate_uplinks": 1,
+  "restore_to_repeat_ack_seconds": 1.09897780418396
+}

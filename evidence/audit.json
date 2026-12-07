@@ -1,0 +1,22 @@
+{
+  "formal_runs": 75,
+  "distinct_configurations": 75,
+  "all_completed_runs": 92,
+  "independent_comparison_runs": 12,
+  "seed_partitions": {
+    "train": [
+      11,
+      12,
+      13
+    ],
+    "validation": [
+      14
+    ],
+    "test": [
+      15
+    ]
+  },
+  "message_ids_unique_within_run": true,
+  "recomputed_payload_and_labels": true,
+  "cloud_ack_consistency": true
+}

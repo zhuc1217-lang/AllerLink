@@ -1,0 +1,102 @@
+{
+  "label": "Application ACK within five wall-clock seconds of alert creation",
+  "partitions": {
+    "train": [
+      11,
+      12,
+      13
+    ],
+    "validation": [
+      14
+    ],
+    "test": [
+      15
+    ]
+  },
+  "features": [
+    "rtt_prior",
+    "connected",
+    "queue"
+  ],
+  "validation": {
+    "logistic": {
+      "rows": 72,
+      "accuracy": 0.9027777777777778,
+      "balanced_accuracy": 0.9125,
+      "precision": 1.0,
+      "recall": 0.825,
+      "f1": 0.9041095890410958,
+      "roc_auc": 0.9796875,
+      "confusion_matrix": [
+        [
+          32,
+          0
+        ],
+        [
+          7,
+          33
+        ]
+      ]
+    },
+    "forest": {
+      "rows": 72,
+      "accuracy": 0.9027777777777778,
+      "balanced_accuracy": 0.9125,
+      "precision": 1.0,
+      "recall": 0.825,
+      "f1": 0.9041095890410958,
+      "roc_auc": 0.9644531249999999,
+      "confusion_matrix": [
+        [
+          32,
+          0
+        ],
+        [
+          7,
+          33
+        ]
+      ]
+    }
+  },
+  "selected": "logistic",
+  "test": {
+    "logistic": {
+      "rows": 72,
+      "accuracy": 0.875,
+      "balanced_accuracy": 0.875,
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "roc_auc": 0.9652777777777778,
+      "confusion_matrix": [
+        [
+          36,
+          0
+        ],
+        [
+          9,
+          27
+        ]
+      ]
+    },
+    "forest": {
+      "rows": 72,
+      "accuracy": 0.875,
+      "balanced_accuracy": 0.875,
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "roc_auc": 0.9544753086419753,
+      "confusion_matrix": [
+        [
+          36,
+          0
+        ],
+        [
+          9,
+          27
+        ]
+      ]
+    }
+  }
+}

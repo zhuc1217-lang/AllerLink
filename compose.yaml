@@ -1,0 +1,38 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks: [link, cloudnet]
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "health", "-m", "ok"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  cloud:
+    build: .
+    command: python -u -m app.cloud
+    depends_on:
+      broker:
+        condition: service_healthy
+    volumes:
+      - ./results:/project/results
+    networks: [cloudnet]
+  edge:
+    build: .
+    command: uvicorn app.edge:app --host 0.0.0.0 --port 8000
+    depends_on:
+      broker:
+        condition: service_healthy
+      cloud:
+        condition: service_started
+    cap_add: [NET_ADMIN]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [link, management]
+    volumes:
+      - ./results:/project/results
+networks:
+  link: {}
+  cloudnet: {}
+  management: {}
+

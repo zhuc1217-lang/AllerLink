@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+results/*.sqlite*
+results/*.joblib
+results/*.csv
+results/*.json
+
+.venv/
+.env
+*.pcap

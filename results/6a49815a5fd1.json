@@ -1,0 +1,119 @@
+{
+  "energy_model_mJ": 44.513,
+  "run": "6a49815a5fd1",
+  "stopped": false,
+  "config": {
+    "policy": "fixed_cloud",
+    "profile": "normal",
+    "devices": 3,
+    "seed": 13,
+    "duration": 45,
+    "threshold": 45,
+    "replay": null,
+    "tick_seconds": 0.1,
+    "battery": 70.0
+  },
+  "transport": "loopback TCP stream proxy",
+  "started_at": 1796556636.4775863,
+  "payload_bytes": 37763,
+  "publish_attempts": 135,
+  "samples": 135,
+  "network_changes": [
+    {
+      "profile": "normal",
+      "at": 1796556636.4826674
+    }
+  ],
+  "queue_capacity": 256,
+  "queue_drops": 0,
+  "duplicate_acks": 0,
+  "local": {
+    "events": null,
+    "detected": null,
+    "missed": null,
+    "within_5s": null,
+    "deadline_rate": null,
+    "mean_s": null,
+    "p95_s": null,
+    "detection_rate": null
+  },
+  "remote": {
+    "events": 6,
+    "detected": 6,
+    "missed": 0,
+    "within_5s": 6,
+    "deadline_rate": 1.0,
+    "mean_s": 0.035718615849812695,
+    "p95_s": 0.05551071166992161,
+    "detection_rate": 1.0
+  },
+  "truth": [
+    [
+      [
+        1.0,
+        1.4000000000000001
+      ],
+      [
+        2.8000000000000003,
+        4.0
+      ]
+    ],
+    [
+      [
+        1.0,
+        1.4000000000000001
+      ],
+      [
+        2.8000000000000003,
+        4.0
+      ]
+    ],
+    [
+      [
+        1.0,
+        1.4000000000000001
+      ],
+      [
+        2.8000000000000003,
+        4.0
+      ]
+    ]
+  ],
+  "local_times": [
+    [],
+    [],
+    []
+  ],
+  "remote_times": [
+    [
+      [
+        1.0,
+        1.030186653137207
+      ],
+      [
+        2.8000000000000003,
+        2.827327251434326
+      ]
+    ],
+    [
+      [
+        1.0,
+        1.0317094326019287
+      ],
+      [
+        2.8000000000000003,
+        2.8283278942108154
+      ]
+    ],
+    [
+      [
+        1.0,
+        1.0412497520446777
+      ],
+      [
+        2.8000000000000003,
+        2.855510711669922
+      ]
+    ]
+  ]
+}
