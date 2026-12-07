@@ -1,4 +1,6 @@
 # AllerLink
+
+[Public research demonstration](https://zhuc1217-lang.github.io/AllerLink/) · [Source repository](https://github.com/zhuc1217-lang/AllerLink)
 ## Human-centred adaptive communication for personal environmental protection
 
 ### Project motivation and research question
