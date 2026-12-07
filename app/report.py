@@ -50,6 +50,7 @@ para("The packaged discrete-time study spans 20 seeds, five policies, four netwo
 para(f"The Windows testbed contains {len(data)} completed trials in the evaluated snapshot. Virtual environmental nodes feed a real Paho client, TCP proxy, aMQTT broker and independent cloud receiver. Timestamps record processing and acknowledgement on one host.")
 sub("Interpretive boundary")
 para("The measured outcome is delivery of an engineering event. The paired studies use synthetic exposure traces and research thresholds. A separate replay used 45 hourly records at each of three Beijing stations (Chen, 2017, UCI dataset 501). No health outcome, clinical sensitivity or wearable notification time was measured.")
+para('Source: <a href="https://github.com/zhuc1217-lang/AllerLink" color="#17503A">https://github.com/zhuc1217-lang/AllerLink</a><br/>Demo: <a href="https://zhuc1217-lang.github.io/AllerLink/" color="#17503A">https://zhuc1217-lang.github.io/AllerLink/</a>',10,15)
 finish()
 page(2,"Architecture and information lifecycle","From a threshold crossing to a durable receipt")
 for name,txt in [
