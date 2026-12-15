@@ -1,0 +1,11 @@
+{
+  "simulation_rows": 800,
+  "shared_runs": 840,
+  "sha256_uncompressed": {
+    "config.json": "e5241c8d5e4e53971fa00d7a78328a34413433f86d699c2effade1d274302870",
+    "raw.jsonl.gz": "d1c52a242c7e888e61d3e047cb256045deab7efd50678c94a4742c40024753ac",
+    "runs.csv": "a41a55557c68bc5507f95a036cdfdf2aa05f553c27c57fe790985e3b4a0bc937",
+    "summary.csv": "ba904b43fe01494e561e981f36cdfe6c9cbab05d462b6144dc0045d847b7cc66",
+    "users.csv": "4586152f9323cbed833a58b2262613998fedbd5a1e3c5964b835a466dc06dd18"
+  }
+}

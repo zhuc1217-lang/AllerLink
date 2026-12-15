@@ -3,6 +3,67 @@
 [Public research demonstration](https://zhuc1217-lang.github.io/AllerLink/) · [Source repository](https://github.com/zhuc1217-lang/AllerLink)
 ## Human-centred adaptive communication for personal environmental protection
 
+## Shared-link research extension
+
+**How should a gateway divide a scarce link when a fresh reading competes with an older, time-critical alert?** The new comparison uses the existing Guarded Adaptive sensing and routine upload decision in a slotted computer simulation. The archived 800 discrete-time runs and the 92 Windows MQTT trials remain separate. The public lab also provides a small interactive illustration. No hardware radio measurements, Docker runs or NetEm trials are claimed.
+
+### Reproduce the extension
+
+Use the Windows lock file for the archived scikit-learn model or retrain it locally from the supplied CSVs using the same versions. From the project root in a Python 3.12 environment:
+
+    python -m pip install -r requirements-windows-lock.txt
+    python -m pytest -q
+    python -m app.audit
+    python -m app.shared
+    python -m app.shared_audit
+    python -m app.publish_results
+
+Install reportlab to rebuild the eight-page research report with python -m app.report. The simulation writes shared_results/. The audit independently reconstructs metrics and paired intervals, and calculates cloud age from the archived MQTT receiver. The existing five-policy Windows campaign is reproduced separately below. Run fresh MQTT campaigns in a separate checkout to keep the release snapshot distinct.
+
+### Information value, computing and transmission
+
+All 12 virtual users sense every second for 180 s. Four users share each tuple (PM2.5 threshold, alert deadline, priority weight, simulated battery percentage): (35,3,3,80), (50,5,1.5,65), (65,8,1,15). Thresholds and weights are research settings. The original Guarded controller adjusts routine eligibility from battery, observed RTT, connectivity and queue pressure. In this extension, backlog is measured at tick start and urgency uses the original 5 s controller horizon. Personal deadlines affect value and evaluation. Threshold crossings create independent alert records. At most one unsent routine update per user survives coalescing. An offline gateway keeps sensing and buffers alerts. Alerts expire after 30 s, have a 3 s retry interval and remain measurable after their deadline. Routine messages expire at 12 s and have one attempt.
+
+For a message of age a, lifetime scale L (personal deadline for alerts, 12 s for telemetry) and alert flag I, use
+
+    V = w exp(-a/L) (1 + 4I + N + G + 2U)
+    N = min(1, |PM - last_confirmed_PM| / threshold)
+    G = clip((source_time - newest_confirmed_source_time) / 12, 0, 1)
+    U = 1 / max(1, L - a) when a <= L, otherwise 0
+
+The initial reference is 20 at time zero. These illustrative weights encode a preference and carry no clinical interpretation. The heuristic score is causal. When a fresher routine reading arrives, an older alert can lose value even though its delivery still matters.
+
+For each eligible set, weighted proportional fairness maximises sum_i w_i log(x_i), subject to sum_i x_i = 1 and x_i >= 0.05. The KKT solution is max(0.05, w_i/lambda). The unconstrained case normalises weights directly. For binding floors SciPy brentq solves the scalar budget equation. The simulation adds each fractional grant to a credit balance, awards the current slot to the largest balance and subtracts one. A queue with no ready traffic resets credit. Ties favour older source times, then lower node IDs. This minimum applies to fractional service for eligible users. Discrete throughput, physical delivery and deadline success can fall below that fraction.
+
+| Policy | Queue rule |
+|---|---|
+| Guarded | Existing Guarded sensing and upload cadence, global alert-first FIFO under the common slot model |
+| Equal | Unit weights, local alerts before telemetry |
+| Importance | Global alert priority, then highest personal weight |
+| Weighted PF | Personal utility weights, local alerts before telemetry |
+| VoI | Highest value message per user and its value as PF weight |
+| VoI + ML | VoI with an additional gate on routine offers while alerts are pending |
+| Alert-first VoI | Restrict candidates to ready alerts whenever possible, then apply VoI and constrained PF |
+
+The frozen Windows logistic pipeline was algebraically reduced to three coefficients and an intercept. It estimates the chance of a 5 s ACK using previous RTT, connected status and pending count. This is a transfer experiment with different clocks and deadlines. No connected routine offer was suppressed at the 0.6 threshold, so VoI + ML reproduced VoI. The original held-out MQTT comparison also showed no timely-confirmation gain. This study does not establish an ML advantage.
+
+### Network model and interpretation
+
+Each attempt uses a 256-byte application slot. Open provides five slots/s with 2% attempt failure and nominal 0.10 s RTT. Limited provides one with 12% failure and 0.75 s RTT. Variable cycles through 38 s at one slot/s, 8 s offline and 34 s at four slots/s, with 8% failure and 0.45 s RTT. A seeded uniform factor in [0.85,1.15] scales each tick's RTT. Slot offsets are 10 ms apart. Outcomes are pre-generated by time and slot. A successful attempt confirms within that tick, feedback enters scheduling at the next tick. The model combines delivery and return success. It does not model independent ACK loss. Each input hash covers the trace and link schedule. User settings are common to every run and stored in config.json.
+
+At tick boundaries, AoI is current time minus the newest received generation time. A virtual fresh state at zero bounds startup bias. Jain uses squared total successful update count divided by 12 times the sum of squared user counts. Both use the sensing window only. The final eight seconds allow observation of late events and contribute to attempted bytes. P95 uses nearest rank over confirmed alert delays from independently enumerated event starts. Timely rates include every true event. The minimum is computed across individual timely fractions before averaging runs. No event was missed locally in these traces. Shared seed outcomes are paired, so the thousands of repeated events are not independent replications.
+
+The first 20 seeds (201–220) motivated alert-first eligibility. On 20 further seeds (221–240), under limited capacity, its mean paired difference from Guarded was +5.56 percentage points timely (95% bootstrap interval +3.92 to +7.08), +11.97 points in worst-user service, -0.64 s mean age and **+1.98 s** conditional P95. Payload fell by only 218 bytes per trial. Open-link timely differences spanned zero. The larger conditional P95 can reflect the admitted set of confirmations and their timing. These findings apply to this workload and timing model. Personal priorities, thresholds, deadlines and battery are coupled by design. Their individual causal effects remain unresolved.
+
+### Evidence map
+
+- shared_results/raw.jsonl.gz contains all 120 trace/schedule blocks and 840 corresponding attempt and event logs. Array fields are documented in config.json. A null event delay indicates no confirmation within observation.
+- runs.csv, users.csv and summary.csv in shared_results contain 840 trial rows, 10,080 user rows and 21 group means. paired.csv reports 5,000 bootstrap resamples of the **last 20** paired seeds. Percentages in the CSV are fractions. Intervals describe workload uncertainty without correction for multiple comparisons.
+- shared_results/mqtt_aoi.csv integrates archived receiver age over the 4.5 s window from scheduled sample times and independent receipt timestamps. A fresh initial condition gives an entirely offline node 2.25 s mean age. This is a retrospective reconstruction. Avoid directly pooling it with tick-sampled simulation age.
+- The applicant specified the objectives, comparisons and evaluation criteria. AI assistance included implementation, running the experiments, analysing the output and drafting the materials.
+
+## Original MQTT testbed and simulation
+
 ### Project motivation and research question
 A gateway can warn a person about a local threshold crossing even when a remote service is unreachable. Routine sensor traffic competes with short-lived alerts for the same connection. How much routine traffic can a gateway avoid while preserving timely local detection and cloud delivery?
 

@@ -18,7 +18,7 @@ def page(number,section,title):
     c.setFillColor(green);c.setFont("Helvetica-Bold",11);c.drawString(46,H-44,"AllerLink")
     c.setFillColor(grey);c.setFont("Helvetica",10);c.drawRightString(W-46,H-44,"Engineering research report")
     c.setStrokeColor(colors.HexColor("#B6C8BD"));c.line(46,H-57,W-46,H-57)
-    c.setFont("Helvetica",9);c.drawString(46,32,section);c.drawRightString(W-46,32,f"{number} / 6")
+    c.setFont("Helvetica",9);c.drawString(46,32,section);c.drawRightString(W-46,32,f"{number} / 8")
     y=H-95
     para(title,25,30,green,"Times-Bold")
 def para(text,size=11.5,lead=17,color=ink,font="Helvetica"):
@@ -44,10 +44,11 @@ page(1,"Research motivation","What should a gateway protect when the link degrad
 para("Human-centred risk-aware adaptive communication and edge intelligence for personal environmental protection",14,19,grey)
 para("A short environmental excursion can begin and end during an outage. If a gateway responds to network pressure by slowing its sensor, it may never observe the event. If it keeps sensing and reduces routine transmission, it may still alert locally and retain an event for later delivery.")
 sub("Research question")
-para("At a fixed personal threshold, how does separating local sensing from routine upload change local detection, remote timeliness and the volume of application traffic?")
-sub("Two bodies of evidence")
+para("When users share a constrained gateway, how should it divide transmission opportunities between new information and urgent alerts while preserving local detection?")
+sub("Three experimental designs")
 para("The packaged discrete-time study spans 20 seeds, five policies, four network profiles and two battery levels. We reproduced all 800 rows and their grouped summary. Its channel capacity, loss and delay are model assumptions.")
 para(f"The Windows testbed contains {len(data)} completed trials in the evaluated snapshot. Virtual environmental nodes feed a real Paho client, TCP proxy, aMQTT broker and independent cloud receiver. Timestamps record processing and acknowledgement on one host.")
+para("A further 840 shared-link simulations compare seven scheduling rules. In held-out one-slot trials, prioritising alerts before applying information value improved timely confirmation by 5.56 percentage points and increased conditional P95 by 1.98 seconds.")
 sub("Interpretive boundary")
 para("The measured outcome is delivery of an engineering event. The paired studies use synthetic exposure traces and research thresholds. A separate replay used 45 hourly records at each of three Beijing stations (Chen, 2017, UCI dataset 501). No health outcome, clinical sensitivity or wearable notification time was measured.")
 para('Source: <a href="https://github.com/zhuc1217-lang/AllerLink" color="#17503A">https://github.com/zhuc1217-lang/AllerLink</a><br/>Demo: <a href="https://zhuc1217-lang.github.io/AllerLink/" color="#17503A">https://zhuc1217-lang.github.io/AllerLink/</a>',10,15)
@@ -73,8 +74,9 @@ sub("Ablation")
 para("Comparing Adaptive with Guarded Adaptive tests the effect of preserving routine sensing under pressure, together with the guarded queue rules. Comparing Guarded with ML-assisted Guarded on unseen seeds tests the additional probability rule. Queue pressure and sensing are coupled in the first comparison, limiting causal attribution.")
 finish()
 page(4,"Implementation and resilience","What an acknowledgement proves")
-para("The native experiment places a TCP byte-stream proxy between gateway and broker. Each forwarding direction independently delays a chunk and charges its length against a configured byte rate. Offline mode closes the session. The cloud remains connected to the broker.")
+para("The Windows experiment places a TCP byte-stream proxy between gateway and broker. Each forwarding direction independently delays a chunk and charges its length against a configured byte rate. Offline mode closes the session. The cloud remains connected to the broker.")
 para("Normal, weak and severe links add 5, 100 and 350 ms per chunk respectively, with per-direction caps of 2,500,000, 32,000 and 4,000 bytes/s. Chunk boundaries depend on TCP reads. The proxy introduces no controlled IP packet loss.")
+para("Integrating age from cloud receipt timestamps over the 4.5-second sensing window gave 1.24 s for Guarded and 1.54 s for Adaptive on the severe three-node link. This reconstruction assumes a fresh initial state. The shared-link simulation uses a separate one-second sampling grid.",10,14)
 sub("Offline behaviour")
 para("High-priority events stay in a capacity-limited SQLite outbox (256 records per run). Retry spacing is three seconds; TTL is thirty seconds. Retries reuse IDs. The cloud returns the stored ACK for a duplicate and records a duplicate counter. Within-run reconnection was the design target.")
 img=Path("evidence/network.png")
@@ -100,7 +102,44 @@ a,b=[next(r for r in s if r["policy"]==p) for p in ("adaptive","adaptive_guarded
 sub("Historical simulation")
 para(f"At 70% battery on the modelled severe channel, Adaptive achieved {a['local_deadline']:.1%} local deadline success and Guarded achieved {b['local_deadline']:.1%}. The underlying interval, channel and event generator differ from the Windows trials.")
 finish()
-page(6,"Limitations and programme relevance","From a loopback testbed to a personal network")
+page(6,"Multi-user resource allocation","How much service should each user receive?")
+para("Twelve virtual users share one gateway. Four users in each group have a PM2.5 threshold, an alert deadline, a utility weight and a battery setting. The three profiles are (35, 3 s, 3, 80%), (50, 5 s, 1.5, 65%) and (65, 8 s, 1, 15%). These are engineering preferences. Each user keeps one-second local sensing.")
+sub("A causal value score")
+para("V = w exp(-a / L) [1 + 4 I + N + G + 2 U]",13,18,green,"Courier")
+para("Here a is queue age and L is the user deadline for an alert or 12 seconds for telemetry. I marks an alert. N measures the absolute change from the last confirmed value divided by the personal threshold. G measures the increase in source timestamp over the last confirmed timestamp divided by 12 seconds. Both are clipped to [0,1]. U is reciprocal remaining time with a one-second floor and becomes zero after expiry of the deadline.")
+sub("A constrained choice at every service opportunity")
+para("max  sum w_i log(x_i)    subject to sum x_i = 1, x_i >= 0.05",11,16,green,"Courier")
+para("The active set consists of eligible user queues. For a fixed set, concavity gives x_i = max(0.05, w_i / lambda). SciPy solves the scalar budget equation when a floor binds. Each queue accumulates its share. The largest credit wins a 256-byte slot and spends one unit. The bound applies to fractional entitlement. It cannot guarantee a deadline across outages or discrete scheduling.")
+sub("What changes between policies")
+para("Equal sharing uses unit weights. Weighted proportional fairness (PF) uses personal weights. VoI uses the highest current message score in each queue as its weight. An exploratory result led to an alert-first variant that restricts eligibility to ready alerts whenever any are waiting. Two additional comparators use Guarded alert FIFO and strict user importance. A seventh adds the archived ML gate to VoI.")
+finish()
+page(7,"Shared-link simulation","Fresher information can leave alerts waiting")
+from .shared_display import comparison, paired
+para("The new study pairs seven policies across three link profiles and 40 seeds. The table shows mean run statistics on the one-slot-per-second link. Alert deadlines differ by user. Each of the 840 simulated runs includes 180 sensing ticks and eight seconds to observe late confirmations.",11,16)
+sub("Limited link  /  40 seeds per policy")
+columns=[46,198,257,320,380,438,502]
+for j,row in enumerate([["Policy","kB","Timely","AoI (s)","Jain","Min.","P95 (s)"]]+comparison("limited")):
+    c.setFont("Helvetica-Bold" if j in (0,7) else "Helvetica",9.5)
+    c.setFillColor(green if j in (0,7) else ink)
+    for x,v in zip(columns,row):
+        c.drawString(x,y-10,v)
+    c.line(46,y-16,W-46,y-16)
+    y-=23
+y-=4
+para("Timely counts all alerts. AoI is the age of the most recent source timestamp at the receiver, sampled each second. Jain uses delivered message counts. Min. is the lowest individual timely fraction in a run. P95 conditions on confirmed alerts. Decimal kB include failed and retried attempts.",9,13,grey)
+sub("Independent check  /  seeds 221 through 240")
+para("Seeds 201 through 220 informed the alert-first modification. The following changes compare alert-first VoI with Guarded on 20 further seeds. Brackets show 95% percentile intervals from 5,000 paired seed resamples.",10.5,15)
+for key,label,scale,units in [("timely","Timely ACK",100,"pp"),("minimum","Worst user",100,"pp"),("aoi","Mean age",1,"s"),("p95","Confirmed P95",1,"s"),("payload_B","Payload",1,"B")]:
+    delta,low,high=paired()[key]
+    c.setFont("Helvetica",10);c.setFillColor(ink);c.drawString(46,y-9,label)
+    c.drawString(175,y-9,f"{delta*scale:+.2f} {units}")
+    c.drawString(305,y-9,f"[{low*scale:+.2f}, {high*scale:+.2f}]")
+    y-=18
+y-=8
+para("The benefit depends on scarcity. On the open link, the timely-rate interval included zero. Under saturation, plain VoI favoured fresh telemetry over older alerts. Alert priority recovered much of that service, at a cost in tail delay. Percentage-point differences are labelled pp.",10.5,15)
+finish()
+
+page(8,"Limitations and programme relevance","From a loopback testbed to a personal network")
 m=Path("results/model_report.json")
 if m.exists():
     report=json.loads(m.read_text());selected=report["selected"];metrics=report["test"][selected]
@@ -109,13 +148,14 @@ if m.exists():
     for p in ["adaptive_guarded","ml"]:
         r=[v for v in data if v['policy']==p and int(v['seed']) in (101,102)]
         if r:para(f"{p}: {len(r)} held-out trials, mean ACK deadline success {st.mean(float(v['ack_deadline']) for v in r):.1%}, mean submitted payload {st.mean(float(v['uplink_payload_B']) for v in r):,.0f} bytes.",10,14)
+para("The shared-link extension reused the fitted logistic model without retraining. Its 0.6 gate suppressed no connected routine uploads. VoI and VoI + ML therefore produced identical results. The model learned from different timing and traffic conditions.",10,14)
 sub("Limits of inference")
 para("The gateway shares a TCP stream across logical nodes. All processes use one computer and a common clock. Submitted payload excludes MQTT headers, ACK traffic and TCP retransmissions. Estimated energy uses illustrative coefficients. Conditional latency hides failures unless paired with the deadline denominator.")
 sub("Future experiments")
 para("Separate wireless devices would introduce contention and independent battery costs. A wearable endpoint could measure user-visible notification time. Measurements from a current monitor would allow the assumed energy coefficients to be replaced with device-specific values.")
 sub("Relevance to intelligent networks")
 para("The full lifecycle connects acquisition, local inference, message scheduling, acknowledgement and user-facing timeliness. The research question links communication resource allocation to the cost of missing a person's event. It motivates deeper study of networked sensing, edge computing and statistical evaluation.")
-para("AI assistance covered implementation, test execution, analysis and drafting. Applicant-specific contributions require personal verification before submission.",9,13,grey)
+para("The applicant specified the research objectives, comparisons and evaluation criteria. AI assistance covered software implementation, execution, analysis and drafting.",9,13,grey)
 finish();c.save()
 
 
