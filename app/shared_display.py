@@ -33,7 +33,7 @@ def web(site,table):
     for key,label in [("limited","One slot per second"),("variable","Variable capacity and outages"),("open","Five slots per second")]:
         body=table(["Policy","kB","Timely ACK","AoI (s)","Jain","Worst user","P95 (s)"],comparison(key))
         panels.append(f'<section class="profile" id="{key}"><h3>{label}</h3>{body}</section>')
-    return """<article><h2>Who benefits from a fresher feed?</h2>
+    return """<article><h2>Scheduling policies across three link profiles</h2>
 <p>Shared-link computer simulation · 12 virtual users · 40 seeds · 840 runs. Each comparison holds the trace, personal thresholds and slot outcomes fixed. Every policy samples once per simulated second.</p>
 <label>Capacity profile <select id="capacity"><option value="limited">Limited</option><option value="variable">Variable</option><option value="open">Open</option></select></label>"""+"".join(panels)+"""
 <script>const capacity=document.getElementById('capacity');function selectProfile(){for(const panel of document.querySelectorAll('.profile'))panel.hidden=panel.id!==capacity.value}capacity.onchange=selectProfile;selectProfile()</script>
@@ -71,8 +71,8 @@ def cohort_view():
         values.setdefault(profile,{}).setdefault(policy,[]).append(
             [deadline,mean(float(r["service"]) for r in records),mean(float(r["aoi"]) for r in records)])
     options="".join(f'<option value="{k}">{v}</option>' for k,v in LABELS.items())
-    return """<h2>How did each group fare?</h2>
-<p>Explore the 840 saved computer simulations. Each bar averages four users and 40 seeds with the same personal deadline. The charts read saved records and run locally.</p>
+    return """<h2>Timely confirmation and data age by user deadline</h2>
+<p>Each bar shows the timely confirmation rate for four users with the same deadline, averaged over 40 seeds. Your browser reads the results from the archive of 840 simulations.</p>
 <label>Link <select id="linkProfile"><option value="limited">Limited</option><option value="open">Open</option><option value="variable">Variable</option></select></label>
 <label>Queue scheduler <select id="scheduler">"""+options+"""</select></label>
 <div id="groupChart" aria-live="polite"></div>
