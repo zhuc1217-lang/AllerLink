@@ -115,7 +115,17 @@ Physical sensors, person-facing wearable notifications, link-layer traffic and h
 AI assistance covered code changes, execution, data processing and drafting. Applicant review should establish which design decisions and experiments the applicant can independently explain or reproduce. Preserve source logs with any submitted figures.
 
 ### Independent receipt statistics and figures
-Run python -m app.evaluate, python -m app.figures and python -m app.publish_results after the campaign. The last command generates public/index.html and the CSV it links. Host only public/ on a static server. The downloadable statistics contain aggregate run information, and the static site uses local assets. The dynamic lab and broker are local-only.
+Run `python -m app.evaluate`, `python -m app.figures` and `python -m app.publish_results` after the campaign. The last command builds the six static views from the retained archives. Host only `public/` on a static server. The dynamic lab and broker are local-only.
+
+### Replay the Intelligent Network archive
+
+Open [Intelligent Network](https://zhuc1217-lang.github.io/AllerLink/network.html) or open `public/network.html` with its adjacent assets offline. Select a profile, policy and run, then play or scrub. Severe, Guarded Adaptive, seed 16 shows a 20-node test with retries. The page loads one run at a time and never connects to an MQTT broker.
+
+* **Historical MQTT Experiment** joins the 92 gateway logs to independent SQLite receipts by run and message ID. Times are seconds from the run start. Queues are sampled before enqueue. A missing ACK remains missing even when the cloud logged a receipt. Motion between timestamps is illustrative. The five-policy comparison uses the 75 matched trials only.
+* **Interactive Simulation** changes the deadline applied to recorded event-to-ACK delays. It leaves the original measurements and network conditions unchanged.
+* **Shared-link Simulation** compares two policies on 120 matching link and seed pairs from the 840 runs. Eligible fractional shares, realised transmission attempts and delivered-count fairness measure different outcomes. The 800 early simulations report first remote arrival.
+
+Use `python -m pytest -q tests/test_network_archive.py` to verify the exports against the original CSV, SQLite and compressed simulation records. The network page source is in `app/network.html`, `app/network.css` and `app/network.js`. Run `python -m app.publish_results` from the complete project root to refresh the public copies and `public/network-data/`.
 
 The native matrix uses the same episode timing for every seed. Seeds alter concentration noise, and all episodes are well above threshold. Seed isolation protects against record-level leakage but offers limited evidence of environmental diversity. Reconnect scheduling and OS load can influence inter-run outcomes. Recovery latency is available only in trials recording an actual offline-to-online profile timestamp and a subsequent cloud receipt. It measures time from restoration to first received application message.
 

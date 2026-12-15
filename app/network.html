@@ -1,0 +1,89 @@
+<link rel="stylesheet" href="network.css">
+<div id="research">
+  <div class="heading"><h1>Intelligent Network</h1>
+    <div class="jump"><a href="#allocation">Resource allocation</a><a href="#performance">Performance</a></div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <noscript>Enable JavaScript to explore the archived trials. <a href="evaluation.csv">Download MQTT metrics</a></noscript>
+  <section id="overview" aria-labelledby="overview-title">
+    <div class="section-heading"><h2 id="overview-title">Network overview</h2><span class="source">Historical MQTT Experiment</span></div>
+    <div class="filters" id="runControls">
+      <label>Network condition<select id="profile"></select></label>
+      <label>Communication policy<select id="policy"></select></label>
+      <label>Archived run <span id="runCount"></span><select id="run"></select></label>
+      <button type="button" class="textbutton" id="download">Download trace ↓</button>
+    </div>
+    <div class="measures" id="metrics" aria-live="polite">Loading archived MQTT trials…</div>
+  </section>
+  <section id="topology" aria-labelledby="topology-title">
+    <div class="section-heading"><h2 id="topology-title">Network topology</h2>
+      <div class="legend"><span class="key up">Uplink</span><span class="key down">Application ACK</span></div>
+    </div>
+    <div id="diagram"></div>
+    <div id="transport">
+      <div class="rail-heading"><h3>Experiment replay</h3><output id="clock"></output></div>
+      <div class="transport">
+        <button type="button" id="play" class="solid">Play</button>
+        <button type="button" id="restart">Restart</button>
+        <div class="scrub"><div id="ticks" aria-hidden="true"></div><input id="position" aria-label="Elapsed replay time" type="range" min="0" max="1" value="0" step="any"></div>
+        <select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="readout"><span id="linkStatus"></span><span id="counts"></span></div>
+      <div class="queue-head"><span>Queued alerts before enqueue</span><span>Time from start (s)</span></div>
+      <div id="queuePlot"></div>
+    </div>
+    <p class="note">Archived Windows loopback experiment with Paho and aMQTT. Queue samples are taken at message creation. Moving dots illustrate travel between logged endpoints. Proxy and broker hop times were not measured.</p>
+  </section>
+  <section id="messages">
+    <div class="section-heading"><h2>Message timeline</h2><button type="button" id="follow" class="textbutton" aria-pressed="true">Follow replay</button></div>
+    <div class="filters three">
+      <label>Virtual node<select id="nodeFilter"></select></label>
+      <label>Message type<select id="kindFilter"><option value="all">All messages</option><option value="alert">Alerts</option><option value="sample">Telemetry</option><option value="retry">Retried</option><option value="missing">No recorded ACK</option></select></label>
+      <label>Trace a message<select id="message"></select></label>
+    </div>
+    <div id="trace"></div>
+    <p class="note" id="traceNote"></p>
+    <details id="ledger"><summary>Browse message records</summary><div class="scroll capped" id="ledgerTable"></div></details>
+  </section>
+  <section id="decisions">
+    <div class="section-heading"><h2>Gateway decisions</h2><span id="decisionTime"></span></div>
+    <div class="scroll capped" id="nodeTable"></div>
+    <p class="note" id="rule"></p>
+  </section>
+  <section id="whatif">
+    <div class="section-heading"><h2>Change the ACK deadline</h2><span class="source">Interactive Simulation</span></div>
+    <div class="whatif"><label>Deadline <strong id="limitText"></strong><input id="limit" type="range" min="0.1" max="10" value="5" step=".1"></label>
+      <output id="hypothetical"></output><button type="button" id="resetLimit">Reset to 5 s</button>
+    </div>
+    <p class="note">Reclassifies the selected run’s alert delays in this browser. Missing ACKs stay in the denominator. The recorded traffic is fixed.</p>
+  </section>
+  <section id="allocation">
+    <div class="section-heading"><h2>Resource allocation</h2><span class="source">Shared-link Simulation</span></div>
+    <div class="filters three">
+      <label>Shared capacity<select id="linkChoice"></select></label>
+      <label>Paired seed<select id="seed"></select></label>
+      <label>Transmission opportunity<select id="slot"></select></label>
+    </div>
+    <div class="legend" id="pairKey"><span class="key base">Guarded Adaptive</span><span class="key voi">Alert-first VoI</span></div>
+    <div class="scroll" id="pairStats"></div>
+    <div id="slotStats"></div>
+    <h3>Service by user</h3>
+    <div class="segment" id="userMetric" role="group" aria-label="Per-user comparison"></div>
+    <div class="scroll" id="distribution"></div>
+    <p class="note" id="shareNote"></p>
+    <p class="note">VoI scores combine personal weight, priority, novelty, freshness and deadline pressure. The archive records the chosen score only. Guarded uses alert-first FIFO, so its score is diagnostic.</p>
+  </section>
+  <section id="performance">
+    <div class="section-heading"><h2>Communication performance</h2></div>
+    <div class="filters three">
+      <label>Evidence source<select id="dataset"><option value="mqtt">Historical MQTT Experiment</option><option value="shared">Shared-link Simulation</option><option value="early">Early computer simulation</option></select></label>
+      <label>Link profile<select id="compareLink"></select></label>
+      <label id="batteryControl" hidden>Initial battery<select id="battery"></select></label>
+    </div>
+    <p class="scope" id="scope"></p>
+    <div class="scroll" id="comparison"></div>
+    <p class="note" id="metricNote"></p>
+    <div class="dataLinks"><a href="evaluation.csv" download>92 MQTT runs</a><a href="shared-runs.csv" download>840 shared-link runs</a><a href="early-runs.csv" download>800 early simulations</a></div>
+  </section>
+</div>
+<script src="network.js" defer></script>

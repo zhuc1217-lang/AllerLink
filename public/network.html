@@ -1,1 +1,90 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Intelligent Network | AllerLink</title><style>*{box-sizing:border-box}body{margin:0;background:white;color:#17313d;font:17px/1.6 system-ui,sans-serif}header,main,footer{max-width:1080px;margin:auto;padding:24px clamp(18px,5vw,64px)}header{border-bottom:1px solid #b6c9bd}.brand{font:700 32px Georgia;color:#143f31;text-decoration:none}nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px}nav a{font-size:14px;text-decoration:none}nav [aria-current]{border-bottom:2px solid}a{color:#17553f}h1{font:normal clamp(40px,6vw,66px)/1.04 Georgia;color:#163e31;max-width:800px;margin:24px 0}h2{font:normal 28px Georgia;color:#193e32;margin:32px 0 8px}p{max-width:75ch}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px;border-bottom:1px solid #dce5df;font-size:15px}.scroll{overflow:auto}.stats,.route{display:flex;flex-wrap:wrap;gap:20px 40px;border-block:1px solid #d0dbd4;padding:18px 0}.stats strong{display:block;font:34px Georgia;color:#164731}label{display:block;margin:16px 0}input,select,button{font:inherit}input{max-width:100%}output{display:block;color:#174431;font-weight:600;margin:20px 0}footer{font-size:13px;color:#52655e}</style><header><a class="brand" href="index.html">AllerLink</a><nav><a href="index.html" >Overview</a><a href="personal.html" >Personal Dashboard</a><a href="network.html" aria-current="page">Intelligent Network</a><a href="lab.html" >Experiment Lab</a><a href="findings.html" >Research Findings</a><a href="method.html" >Methodology &amp; Limitations</a></nav></header><main><h1>Follow an alert to its receipt</h1><div class=route><b>Virtual nodes</b> → <b>Gateway &amp; SQLite</b> → <b>TCP proxy</b> → <b>aMQTT</b> → <b>Cloud receiver</b></div><h2>Shared-link experiment</h2><p>In the new simulation the gateway scores each waiting message, converts competing user weights to resource shares, and spends one unit of credit per selected message. The receiver keeps the newest timestamp even when an older alert arrives later. <a href=findings.html>Compare scheduling outcomes</a></p><h2>Measured MQTT forward path</h2><p>Routine readings use MQTT QoS 0. A local threshold crossing creates a unique event ID and a durable outbox entry. The Paho gateway prioritises the event at QoS 1. All virtual nodes share one connection.</p><h2>Return path</h2><p>The receiver commits the first receipt in SQLite, then publishes an application acknowledgement. A repeat ID reuses the original receipt. The queue entry is released when the gateway receives this ACK.</p><p>In a separate disconnect-and-repeat test, two transmissions produced one unique cloud record and one duplicate. The repeated ACK arrived about 1.10 seconds after restoration.</p></main><footer>AllerLink · Engineering research prototype · <a href="https://github.com/zhuc1217-lang/AllerLink">Code and data</a></footer></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Intelligent Network | AllerLink</title><style>*{box-sizing:border-box}body{margin:0;background:white;color:#17313d;font:17px/1.6 system-ui,sans-serif}header,main,footer{max-width:1080px;margin:auto;padding:24px clamp(18px,5vw,64px)}header{border-bottom:1px solid #b6c9bd}.brand{font:700 32px Georgia;color:#143f31;text-decoration:none}nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px}nav a{font-size:14px;text-decoration:none}nav [aria-current]{border-bottom:2px solid}a{color:#17553f}h1{font:normal clamp(40px,6vw,66px)/1.04 Georgia;color:#163e31;max-width:800px;margin:24px 0}h2{font:normal 28px Georgia;color:#193e32;margin:32px 0 8px}p{max-width:75ch}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px;border-bottom:1px solid #dce5df;font-size:15px}.scroll{overflow:auto}.stats,.route{display:flex;flex-wrap:wrap;gap:20px 40px;border-block:1px solid #d0dbd4;padding:18px 0}.stats strong{display:block;font:34px Georgia;color:#164731}label{display:block;margin:16px 0}input,select,button{font:inherit}input{max-width:100%}output{display:block;color:#174431;font-weight:600;margin:20px 0}footer{font-size:13px;color:#52655e}</style><header><a class="brand" href="index.html">AllerLink</a><nav><a href="index.html" >Overview</a><a href="personal.html" >Personal Dashboard</a><a href="network.html" aria-current="page">Intelligent Network</a><a href="lab.html" >Experiment Lab</a><a href="findings.html" >Research Findings</a><a href="method.html" >Methodology &amp; Limitations</a></nav></header><main><link rel="stylesheet" href="network.css">
+<div id="research">
+  <div class="heading"><h1>Intelligent Network</h1>
+    <div class="jump"><a href="#allocation">Resource allocation</a><a href="#performance">Performance</a></div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <noscript>Enable JavaScript to explore the archived trials. <a href="evaluation.csv">Download MQTT metrics</a></noscript>
+  <section id="overview" aria-labelledby="overview-title">
+    <div class="section-heading"><h2 id="overview-title">Network overview</h2><span class="source">Historical MQTT Experiment</span></div>
+    <div class="filters" id="runControls">
+      <label>Network condition<select id="profile"></select></label>
+      <label>Communication policy<select id="policy"></select></label>
+      <label>Archived run <span id="runCount"></span><select id="run"></select></label>
+      <button type="button" class="textbutton" id="download">Download trace ↓</button>
+    </div>
+    <div class="measures" id="metrics" aria-live="polite">Loading archived MQTT trials…</div>
+  </section>
+  <section id="topology" aria-labelledby="topology-title">
+    <div class="section-heading"><h2 id="topology-title">Network topology</h2>
+      <div class="legend"><span class="key up">Uplink</span><span class="key down">Application ACK</span></div>
+    </div>
+    <div id="diagram"></div>
+    <div id="transport">
+      <div class="rail-heading"><h3>Experiment replay</h3><output id="clock"></output></div>
+      <div class="transport">
+        <button type="button" id="play" class="solid">Play</button>
+        <button type="button" id="restart">Restart</button>
+        <div class="scrub"><div id="ticks" aria-hidden="true"></div><input id="position" aria-label="Elapsed replay time" type="range" min="0" max="1" value="0" step="any"></div>
+        <select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="readout"><span id="linkStatus"></span><span id="counts"></span></div>
+      <div class="queue-head"><span>Queued alerts before enqueue</span><span>Time from start (s)</span></div>
+      <div id="queuePlot"></div>
+    </div>
+    <p class="note">Archived Windows loopback experiment with Paho and aMQTT. Queue samples are taken at message creation. Moving dots illustrate travel between logged endpoints. Proxy and broker hop times were not measured.</p>
+  </section>
+  <section id="messages">
+    <div class="section-heading"><h2>Message timeline</h2><button type="button" id="follow" class="textbutton" aria-pressed="true">Follow replay</button></div>
+    <div class="filters three">
+      <label>Virtual node<select id="nodeFilter"></select></label>
+      <label>Message type<select id="kindFilter"><option value="all">All messages</option><option value="alert">Alerts</option><option value="sample">Telemetry</option><option value="retry">Retried</option><option value="missing">No recorded ACK</option></select></label>
+      <label>Trace a message<select id="message"></select></label>
+    </div>
+    <div id="trace"></div>
+    <p class="note" id="traceNote"></p>
+    <details id="ledger"><summary>Browse message records</summary><div class="scroll capped" id="ledgerTable"></div></details>
+  </section>
+  <section id="decisions">
+    <div class="section-heading"><h2>Gateway decisions</h2><span id="decisionTime"></span></div>
+    <div class="scroll capped" id="nodeTable"></div>
+    <p class="note" id="rule"></p>
+  </section>
+  <section id="whatif">
+    <div class="section-heading"><h2>Change the ACK deadline</h2><span class="source">Interactive Simulation</span></div>
+    <div class="whatif"><label>Deadline <strong id="limitText"></strong><input id="limit" type="range" min="0.1" max="10" value="5" step=".1"></label>
+      <output id="hypothetical"></output><button type="button" id="resetLimit">Reset to 5 s</button>
+    </div>
+    <p class="note">Reclassifies the selected run’s alert delays in this browser. Missing ACKs stay in the denominator. The recorded traffic is fixed.</p>
+  </section>
+  <section id="allocation">
+    <div class="section-heading"><h2>Resource allocation</h2><span class="source">Shared-link Simulation</span></div>
+    <div class="filters three">
+      <label>Shared capacity<select id="linkChoice"></select></label>
+      <label>Paired seed<select id="seed"></select></label>
+      <label>Transmission opportunity<select id="slot"></select></label>
+    </div>
+    <div class="legend" id="pairKey"><span class="key base">Guarded Adaptive</span><span class="key voi">Alert-first VoI</span></div>
+    <div class="scroll" id="pairStats"></div>
+    <div id="slotStats"></div>
+    <h3>Service by user</h3>
+    <div class="segment" id="userMetric" role="group" aria-label="Per-user comparison"></div>
+    <div class="scroll" id="distribution"></div>
+    <p class="note" id="shareNote"></p>
+    <p class="note">VoI scores combine personal weight, priority, novelty, freshness and deadline pressure. The archive records the chosen score only. Guarded uses alert-first FIFO, so its score is diagnostic.</p>
+  </section>
+  <section id="performance">
+    <div class="section-heading"><h2>Communication performance</h2></div>
+    <div class="filters three">
+      <label>Evidence source<select id="dataset"><option value="mqtt">Historical MQTT Experiment</option><option value="shared">Shared-link Simulation</option><option value="early">Early computer simulation</option></select></label>
+      <label>Link profile<select id="compareLink"></select></label>
+      <label id="batteryControl" hidden>Initial battery<select id="battery"></select></label>
+    </div>
+    <p class="scope" id="scope"></p>
+    <div class="scroll" id="comparison"></div>
+    <p class="note" id="metricNote"></p>
+    <div class="dataLinks"><a href="evaluation.csv" download>92 MQTT runs</a><a href="shared-runs.csv" download>840 shared-link runs</a><a href="early-runs.csv" download>800 early simulations</a></div>
+  </section>
+</div>
+<script src="network.js" defer></script>
+</main><footer>AllerLink · Engineering research prototype · <a href="https://github.com/zhuc1217-lang/AllerLink">Code and data</a></footer></html>
