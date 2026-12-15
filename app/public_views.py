@@ -5,8 +5,71 @@ import json
 import sqlite3
 from pathlib import Path
 from .publish_results import matrix,rows
-from .shared_display import web, cohort_view
+from .shared_display import web, cohort_view, paired
 from . import network_site
+
+def dashboard(run, samples):
+    """Plot only the archived node receipts on their original tick scale."""
+    return f"""<h1>One node, one recorded trial</h1>
+<p>Archived readings from virtual node 0 in measured MQTT run {run}. The environmental values are synthetic. The transport timestamps were measured.</p>
+<style>
+#reading {{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;font-weight:400;font-size:15px}}
+#reading small {{font:14px system-ui;color:#52655e}}
+#pos {{display:block;width:100%;accent-color:#17553f;margin:8px 0}}
+#pmPlot {{display:block;width:100%;height:218px;font:12px system-ui;fill:#415b53}}
+#sampleInfo {{font-weight:600;color:#174431}}
+@media(max-width:640px){{#reading {{grid-template-columns:1fr 1fr}} #reading strong {{font-size:28px}}}}
+</style>
+<output id="reading" class="stats" for="pos">
+<span>PM2.5<strong><span id="pm"></span> <small>µg/m³</small></strong></span>
+<span>PM10<strong><span id="pm10"></span> <small>µg/m³</small></strong></span>
+<span>Temperature<strong><span id="temperature"></span> <small>°C</small></strong></span>
+<span>Relative humidity<strong><span id="humidity"></span> <small>%</small></strong></span>
+</output>
+<h2>PM2.5 by source tick</h2>
+<svg id="pmPlot" role="img" aria-label="PM2.5 in micrograms per cubic metre at archived source ticks. The highlighted point follows the recorded receipt."></svg>
+<label for="pos">Recorded receipt <span id="sampleInfo"></span>
+<input id="pos" type="range" min="0" value="0" max="{len(samples)-1}" step="1"></label>
+<p style="font-size:14px;color:#52655e">The line connects {len(samples)} archived readings at their recorded ticks. The dashed line marks the personal threshold of {samples[0]['threshold']} µg/m³.</p>""" + """
+<script>
+const records=""" + json.dumps(samples) + """;
+const get=id=>document.getElementById(id);
+const slider=get('pos'), plot=get('pmPlot');
+const lastTick=records[records.length-1].sequence;
+const ceiling=Math.ceil(Math.max(...records.map(d=>Math.max(d.pm,d.threshold)))/20)*20;
+const x=t=>36+t/lastTick*(plot.clientWidth-54);
+const y=v=>184-v/ceiling*162;
+function draw(){
+  const right=x(lastTick);
+  let lines='<text x="0" y="12">µg/m³</text>';
+  for(let v=0;v<=ceiling;v+=20){
+    lines+='<path d="M36 '+y(v)+'H'+right+'" stroke="#dce5df"/>'+
+      '<text x="29" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  }
+  for(let tick=0;tick<=lastTick;tick+=5){
+    lines+='<text x="'+x(tick)+'" y="205" text-anchor="middle">'+tick+'</text>';
+  }
+  const points=records.map(d=>x(d.sequence)+','+y(d.pm)).join(' ');
+  plot.innerHTML=lines+
+    '<path d="M36 '+y(records[0].threshold)+'H'+right+'" stroke="#687b72" stroke-dasharray="5 4"/>'+
+    '<polyline fill="none" stroke="#17553f" stroke-width="2" points="'+points+'"/>'+
+    records.map(d=>'<circle r="3" fill="#17553f" cx="'+x(d.sequence)+'" cy="'+y(d.pm)+'"/>').join('')+
+    '<circle id="selectedPoint" r="6" fill="#164731" stroke="white" stroke-width="2"/>';
+  show();
+}
+function show(){
+  const i=Number(slider.value), record=records[i];
+  for(const field of ['pm','pm10','temperature','humidity']) get(field).textContent=record[field];
+  get('sampleInfo').textContent=(i+1)+' of '+records.length+' · Tick '+record.sequence+' · '+record.kind;
+  slider.setAttribute('aria-valuetext',get('sampleInfo').textContent+' · PM2.5 '+record.pm+' µg/m³');
+  get('selectedPoint').setAttribute('cx',x(record.sequence));
+  get('selectedPoint').setAttribute('cy',y(record.pm));
+}
+slider.oninput=show;
+window.addEventListener('resize',draw);
+draw();
+</script>"""
+
 
 def build():
     site=Path("public")
@@ -22,8 +85,29 @@ def build():
         nav="".join(f'<a href="{k}.html" '+('aria-current="page"' if k==key else '')+'>'+html.escape(v)+'</a>' for k,v in pages)
         title=dict(pages)[key]
         (site/(key+".html")).write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | AllerLink</title><style>{css}</style><header><a class="brand" href="index.html">AllerLink</a><nav>{nav}</nav></header><main>{body}</main><footer>AllerLink · Engineering research prototype · <a href="https://github.com/zhuc1217-lang/AllerLink">Code and data</a></footer></html>',encoding="utf-8")
-    write("index",f"""<h1>Which update should a shared gateway send next?</h1><p>A gateway can still detect a short pollution event while its cloud connection is unavailable. AllerLink tests which messages deserve the available bandwidth and measures when the gateway learns that an alert reached the cloud.</p><div class=stats><div><strong>840</strong>shared-link simulation runs</div><div><strong>800</strong>reproduced simulation runs</div><div><strong>{len(data)}</strong>measured MQTT trials</div><div><strong>7</strong>shared-link policies</div></div><h2>Fresher updates can still miss deadlines</h2><p>In the one-slot simulation, selecting by information value alone reduced mean age but pushed some alerts behind newer telemetry. Giving alerts first access improved the worst user’s service. The 95th percentile of confirmed alert delay increased.</p><h2>Where the delay occurred in MQTT</h2><p>On the severe three-node profile, Fixed Edge delivered all 30 events to the cloud. None of the application acknowledgements reached the gateway by the five-second deadline. Both adaptive policies confirmed all 30 on time.</p><a href="findings.html">Compare simulated and measured results →</a>""")
-    write("personal","<h1>One node, one recorded trial</h1><p>Archived readings from virtual node 0 in measured MQTT run "+run+". Move through its cloud receipts to inspect the source sample. The values are synthetic; the transport timestamps were measured.</p><label>Recorded receipt <input id=pos type=range min=0 value=0 max="+str(len(samples)-1)+"></label><output id=reading></output><script>const records="+json.dumps(samples)+";function show(){let r=records[pos.value];reading.textContent='Tick '+r.sequence+' · PM2.5 '+r.pm+' µg/m³ · PM10 '+r.pm10+' µg/m³ · '+r.temperature+' °C · RH '+r.humidity+'% · personal threshold '+r.threshold+' µg/m³ · '+r.kind}pos.oninput=show;show()</script>")
+    delta = paired()
+    write("index",f"""<h1>Which update should a shared gateway send next?</h1>
+<p>A gateway can still detect a short pollution event while its cloud connection is unavailable. AllerLink tests which messages deserve the available bandwidth and measures when the gateway learns that an alert reached the cloud.</p>
+<h2>Independent limited-link simulation</h2>
+<p>Alert-first VoI compared with Guarded Adaptive across 20 held-out seeds (221–240). Twelve users shared one transmission slot per second.</p>
+<style>
+#results {{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;font-size:15px}}
+@media(max-width:760px){{#results {{grid-template-columns:1fr 1fr;font-size:14px}} #results strong {{font-size:clamp(24px,6vw,32px)}}}}
+</style>
+<div class="stats" id="results">
+<div><strong>{delta['timely'][0]*100:+.2f} pp</strong>Timely alert ACK rate</div>
+<div><strong>{delta['minimum'][0]*100:+.2f} pp</strong>Worst-user timely rate</div>
+<div><strong>{format(delta['aoi'][0], '+.2f').replace('-', '−')} s</strong>Mean AoI</div>
+<div><strong>{delta['p95'][0]:+.2f} s</strong>Conditional P95 delay</div>
+</div>
+<p style="font-size:14px;color:#52655e">Changes are paired means. Rates are in percentage points (pp). AoI measures the age of information. P95 includes only confirmed alerts.</p>
+<h2>Fresher updates can still miss deadlines</h2>
+<p>In the one-slot simulation, selecting by information value alone reduced mean age but pushed some alerts behind newer telemetry. Giving alerts first access improved the worst user’s service. The 95th percentile of confirmed alert delay increased.</p>
+<h2>Where the delay occurred in MQTT</h2>
+<p>On the severe three-node profile, Fixed Edge delivered all 30 events to the cloud. None of the application acknowledgements reached the gateway by the five-second deadline. Both adaptive policies confirmed all 30 on time.</p>
+<p>The study covers 840 shared-link simulations across seven policies, 800 reproduced simulations and {len(data)} measured MQTT trials.</p>
+<a href="findings.html">Compare simulated and measured results →</a>""")
+    write("personal",dashboard(run,samples))
     write("network",network_site.build(site))
     write("lab","""<h1>Explore the cost of less frequent sensing</h1><p>Interactive browser simulation. A virtual sensor samples every N ticks. The event lasts three ticks, starting at tick 11. Adjust the intervals to see whether the sensor observes it and how often telemetry would be scheduled over 45 ticks.</p><label>Sense every <input id=sense type=number min=1 max=15 value=1> ticks</label><label>Upload opportunity every <input id=upload type=number min=1 max=20 value=6> ticks</label><output id=result></output><script>function calc(){if(!sense.value||!upload.value||!sense.checkValidity()||!upload.checkValidity()){result.textContent='Enter whole numbers within the displayed ranges.';return}let first=null,count=0,next=0;for(let t=0;t<45;t+=Number(sense.value)){if(t>=11&&t<14&&first===null)first=t;if(t>=next){count++;next=t+Number(upload.value)}}result.textContent=(first===null?'Event missed':'Local detection at tick '+first+', delay '+(first-11)+' ticks')+' · '+count+' routine uploads scheduled.'}sense.oninput=upload.oninput=calc;calc()</script><p>This small model runs entirely in your browser. It opens no MQTT session and generates no measurements for the research dataset.</p><a href="simulation.html">Explore the separate 800-run simulation archive</a>"""+cohort_view())
     findings="<h1>Freshness, fairness and delivery</h1>"+web(site,table)+"<p>Five paired environment seeds per policy and profile. Percentages use all ground-truth events. Bytes count submitted application payload per trial, including application retries.</p>"

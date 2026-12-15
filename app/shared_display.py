@@ -24,6 +24,9 @@ def paired():
 
 
 def web(site,table):
+    # Original figures 9 and 10 from the concise research report.
+    for name in ("limited-timely-scatter.png", "limited-timely-ci.png"):
+        shutil.copyfile(Path("figures")/name, site/name)
     for name in ("runs.csv","summary.csv","paired.csv","mqtt_aoi.csv"):
         shutil.copyfile(Path("shared_results")/name,site/("shared-"+name))
     panels=[]
@@ -35,7 +38,21 @@ def web(site,table):
 <label>Capacity profile <select id="capacity"><option value="limited">Limited</option><option value="variable">Variable</option><option value="open">Open</option></select></label>"""+"".join(panels)+"""
 <script>const capacity=document.getElementById('capacity');function selectProfile(){for(const panel of document.querySelectorAll('.profile'))panel.hidden=panel.id!==capacity.value}capacity.onchange=selectProfile;selectProfile()</script>
 <p>Each cell averages 40 run-level statistics. Jain measures equality of delivered counts. Worst user is the minimum per-person timely alert rate within each run. P95 includes confirmed alerts only. AoI measures the age of the newest delivered source timestamp.</p>
-<h3>Confirmation on 20 separate seeds</h3><p>With one slot per second, alert-first VoI raised timely acknowledgement by 5.56 percentage points versus Guarded Adaptive. The paired bootstrap interval was +3.92 to +7.08 points. Mean age fell 0.64 s while conditional P95 rose 1.98 s. On the open link the interval included zero. The ML gate made no additional transmission changes.</p>
+<style>
+article figure{max-width:840px;margin:20px 0 30px}
+article figure img{display:block;width:100%;height:auto}
+article figcaption{font-size:14px;line-height:1.5;color:#52655e;margin-top:9px}
+</style>
+<h3>Overall and worst-user service on the limited link</h3>
+<figure>
+<a href="limited-timely-scatter.png"><img src="limited-timely-scatter.png" width="840" height="360" alt="Overall and worst-user timely rates were 62.89% and 34.12% for Alert-first VoI, compared with 57.83% and 20.95% for Guarded Adaptive."></a>
+<figcaption>One slot per second, 12 users. Each point shows a <a href="shared-summary.csv">limited-link policy mean</a> over all 40 seeds (201–240). VoI and VoI + ML coincide.</figcaption>
+</figure>
+<h3>Independent validation on the limited link</h3><p>With one slot per second, Alert-first VoI raised timely acknowledgement by 5.56 percentage points versus Guarded Adaptive. The paired bootstrap interval was +3.92 to +7.08 points. Mean age fell 0.64 s while conditional P95 rose 1.98 s. On the open link the interval included zero. The ML gate made no additional transmission changes.</p>
+<figure>
+<a href="limited-timely-ci.png"><img src="limited-timely-ci.png" width="840" height="254" alt="Alert-first VoI versus Guarded Adaptive. Overall timely rate increased by 5.56 percentage points (95% CI 3.92 to 7.08), and the worst-user rate by 11.97 points (95% CI 6.61 to 17.25)."></a>
+<figcaption>Alert-first VoI versus Guarded Adaptive, one slot per second. Dots show <a href="shared-paired.csv">mean paired changes</a> across 20 held-out seeds (221–240). Lines show 95% confidence intervals from 5,000 paired bootstrap resamples.</figcaption>
+</figure>
 <p><a download href="shared-runs.csv">840 runs</a> · <a download href="shared-summary.csv">Policy means</a> · <a download href="shared-paired.csv">Paired intervals</a> · <a href="https://github.com/zhuc1217-lang/AllerLink/tree/main/shared_results">Raw logs and per-user data</a></p></article>
 <h2>Windows MQTT measurements</h2><p>Separate analysis of archived cloud timestamps gives mean Age of Information of 1.24 s for Guarded Adaptive and 1.54 s for Adaptive on the severe three-node profile. This uses a 4.5-second window with a fresh initial state. <a download href="shared-mqtt_aoi.csv">Download reconstructed age by node</a></p>"""
 
